@@ -629,6 +629,37 @@
 
 /cirtesub/alpha/controller/task_priority_controller:
   ros__parameters:
+    # Posture settling tolerances, shared by offline validation and application.
+    posture.position_tolerance: 0.02  # 2 cm, Euclidean base position error
+    posture.orientation_tolerance: 0.07  # radians, about 4 degrees
+    posture.joint_tolerance: 0.07  # radians, maximum error across all joints
+    # Worst safety cost over the complete Cartesian trajectory from the candidate posture.
+    posture.movement_weight: 0.05
+    posture.tilt_weight: 1.0
+    posture.joint_weight: 1.0
+    posture.stabilize_weight: 1.0
+    posture.self_collision_weight: 1.0
+    posture.clearance_weight: 1.0  # external obstacles only
+    posture.activation_penalty: 100.0  # inactive proximity cost is at most 1
+    posture.collision_buffer: 0.06  # obstacle preventive distance [m]
+    posture.obstacle_activation_distance: 0.02  # strong obstacle penalty below this distance [m]
+    # Whole-body nominal trajectory (robot_nominal): SQP over all knots, then layered
+    # sampling + dynamic programming as fallback; always validated with STPIK.
+    posture.nominal.equality_tolerance: 0.02  # per equality row: metres / radians; set-based limits unchanged
+    posture.nominal.budget: 30.0  # wall-time budget [s]
+    posture.nominal.knot_dt: 0.25  # knot spacing [s] (capped by max_knots)
+    posture.nominal.max_knots: 60.0
+    posture.nominal.velocity_fraction: 0.8  # share of velocity_limits usable by the nominal
+    posture.nominal.smooth_weight: 1.0
+    posture.nominal.soft_task_weight: 50.0  # tasks between the tool task and robot_nominal
+    posture.nominal.global_fallback: true
+    stpik.dt: 0.05
+    stpik.stall_window: 2.0
+    stpik.min_position_progress: 0.00001
+    stpik.min_orientation_progress: 0.001
+    stpik.snapshot_joint_tolerance: 0.05235987755982989  # 3 degrees per joint
+    stpik.snapshot_position_tolerance: 0.05  # 5 cm base displacement
+    stpik.snapshot_orientation_tolerance: 0.08726646259971647  # 5 degrees base rotation
     backend_plugin: task_priority_kinematic_control/KDLKinematicsBackend
     robot_description: ""
     robot_description_source_node: /robot_state_publisher_cirtesub
@@ -650,7 +681,7 @@
     active_base_dofs: [0, 1, 2, 3, 4, 5]
     solver_method: dls
     dls_lambda: 0.05
-    dof_weights: [1.0, 1.0, 1.0, 2.0, 2.0, 1.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
+    dof_weights: [8.0, 8.0, 8.0, 20.0, 20.0, 8.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
     velocity_limits: [0.2, 0.2, 0.2, 0.3, 0.3, 0.3, 1.0, 1.0, 1.0, 0.5, 1.0, 1.0, 1.0, 0.5]
     navigator_topic: /cirtesub/navigator/navigation
     base_command_mode: topic
@@ -679,8 +710,20 @@
       - left_arm_nominal
       - right_arm_nominal
       - EndEffectors_Relative_pose
+      - EndEffectors_Facing
       - ee_plan_relative_pose
       - base_yaw
+      - left_pose_limits
+      - right_pose_limits
+      - right_ee_position
+      - left_ee_position
+      - right_position_norm
+      - left_position_norm
+      - right_orientation_norm
+      - left_orientation_norm
+      - right_manipulability
+      - left_manipulability
+      - robot_nominal
 
     tasks.self_collision_avoidance.plugin: task_priority_kinematic_control/SelfCollisionAvoidanceTask
     tasks.self_collision_avoidance.enabled: true
@@ -794,6 +837,9 @@
     tasks.left_pose.priority: 5.0
     tasks.left_pose.group: left
     tasks.left_pose.frame_id: cirtesub/alpha_left/standard_jaws_tool
+    tasks.left_pose.use_offset: false
+    tasks.left_pose.offset_timeout: 0.5
+    tasks.left_pose.activation: [1, 1, 1, 1, 1, 1]
     tasks.left_pose.gain: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
 
     tasks.right_pose.plugin: task_priority_kinematic_control/FramePoseTask
@@ -801,6 +847,8 @@
     tasks.right_pose.priority: 4.0
     tasks.right_pose.group: right
     tasks.right_pose.frame_id: cirtesub/alpha_right/standard_jaws_tool
+    tasks.right_pose.use_offset: false
+    tasks.right_pose.offset_timeout: 0.5
     tasks.right_pose.gain: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
 
     tasks.EndEffectors_Relative_pose.plugin: task_priority_kinematic_control/EndEffectorsRelativePoseTask
@@ -811,6 +859,21 @@
     tasks.EndEffectors_Relative_pose.controlled_frame: cirtesub/alpha_right/ee_base_link
     tasks.EndEffectors_Relative_pose.gain: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4]
     tasks.EndEffectors_Relative_pose.activation: [1, 1, 1, 1, 1, 1]
+
+    # Both EE face each other. Target topic: task_priority/tasks/EndEffectors_Facing/facing_target
+    # (task_priority_kinematic_control/msg/FacingTarget). Rows: [left pointing(2), right pointing(2), roll, distance].
+    # roll_angle / distance are optional defaults; if omitted, the current values are kept.
+    tasks.EndEffectors_Facing.plugin: task_priority_kinematic_control/EndEffectorsFacingTask
+    tasks.EndEffectors_Facing.enabled: false
+    tasks.EndEffectors_Facing.priority: 23.0
+    tasks.EndEffectors_Facing.group: bimanual
+    tasks.EndEffectors_Facing.left_frame: cirtesub/alpha_left/standard_jaws_tool
+    tasks.EndEffectors_Facing.right_frame: cirtesub/alpha_right/standard_jaws_tool
+    tasks.EndEffectors_Facing.left_pointing_axis: [1.0, 0.0, 0.0]
+    tasks.EndEffectors_Facing.right_pointing_axis: [1.0, 0.0, 0.0]
+    tasks.EndEffectors_Facing.min_distance: 0.02
+    tasks.EndEffectors_Facing.gain: [0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+    tasks.EndEffectors_Facing.activation: [1, 1, 1, 1, 1, 1]
 
     tasks.ee_plan_relative_pose.plugin: task_priority_kinematic_control/EndEffectorPlanRelativePoseTask
     tasks.ee_plan_relative_pose.enabled: false
@@ -898,7 +961,7 @@
     tasks.joint_limits.upper_limits: [6.10, 3.22, 3.49, 4.71, 6.10, 3.22, 3.49, 4.71]
 
     tasks.left_joint_trajectory.plugin: task_priority_kinematic_control/JointTrajectoryTask
-    tasks.left_joint_trajectory.enabled: true
+    tasks.left_joint_trajectory.enabled: false
     tasks.left_joint_trajectory.priority: 7.0
     tasks.left_joint_trajectory.group: left
     tasks.left_joint_trajectory.joint_names:
@@ -912,7 +975,7 @@
     tasks.left_joint_trajectory.hold_last_point: true
 
     tasks.right_joint_trajectory.plugin: task_priority_kinematic_control/JointTrajectoryTask
-    tasks.right_joint_trajectory.enabled: true
+    tasks.right_joint_trajectory.enabled: false
     tasks.right_joint_trajectory.priority: 8.0
     tasks.right_joint_trajectory.group: right
     tasks.right_joint_trajectory.joint_names:
@@ -921,8 +984,8 @@
       - cirtesub/alpha_right/axis_d
       - cirtesub/alpha_right/axis_e
     tasks.right_joint_trajectory.gain: [1.0, 1.0, 1.0, 1.0]
-    tasks.right_joint_trajectory.goal_tolerance: [0.05, 0.05, 0.05, 0.05]
-    tasks.right_joint_trajectory.trajectory_timeout: 0.5
+    tasks.right_joint_trajectory.goal_tolerance: [0.08, 0.08, 0.08, 0.08]
+    tasks.right_joint_trajectory.trajectory_timeout: 2.0
     tasks.right_joint_trajectory.hold_last_point: true
 
     # The operator enables this task and disables competing trajectory tasks.
@@ -977,3 +1040,190 @@
     tasks.base_yaw.group: base
     tasks.base_yaw.target_yaw: 0.0
     tasks.base_yaw.gain_scalar: 0.5
+
+    # Set-based pose task: keeps the frame inside a +/- threshold box around a
+    # target pose (axes of the target frame). An axis only takes DoFs when it
+    # reaches threshold - activation_margin and is released (hysteresis) at
+    # threshold - release_margin. Target: task_priority/tasks/<left|right>_pose_limits/target
+    # (PoseStamped in the world frame); without a target it holds the current pose.
+    tasks.left_pose_limits.plugin: task_priority_kinematic_control/FramePoseLimitsTask
+    tasks.left_pose_limits.enabled: false
+    tasks.left_pose_limits.priority: 15.0
+    tasks.left_pose_limits.group: left
+    # Debug markers (topic .../task_priority_controller/<left|right>_pose_limits/limits_markers,
+    # frame world_ned): box = allowed position, rings = allowed rx/ry/rz.
+    # debug can be toggled at runtime (rqt_reconfigure); the rate needs a reload.
+    tasks.left_pose_limits.debug: true
+    tasks.left_pose_limits.publish_marker_rate: 2.0  # Hz
+    tasks.left_pose_limits.frame_id: cirtesub/alpha_left/standard_jaws_tool
+    # Controlled axes in target-frame order [x, y, z, rx, ry, rz].
+    tasks.left_pose_limits.axes: [true, true, true, false, false, false]
+    tasks.left_pose_limits.threshold: [0.05, 0.05, 0.05, 0.2, 0.2, 0.2]          # m / rad
+    tasks.left_pose_limits.activation_margin: [0.01, 0.01, 0.01, 0.03, 0.03, 0.03]  # alpha
+    tasks.left_pose_limits.release_margin: [0.02, 0.02, 0.02, 0.06, 0.06, 0.06]     # delta
+    tasks.left_pose_limits.eps: 0.0001
+    tasks.left_pose_limits.gain: [1.0, 1.0, 1.0, 0.7, 0.7, 0.7]
+    tasks.left_pose_limits.max_repulsive_velocity: 0.1
+
+    tasks.right_pose_limits.plugin: task_priority_kinematic_control/FramePoseLimitsTask
+    tasks.right_pose_limits.enabled: false
+    tasks.right_pose_limits.priority: 20.0
+    tasks.right_pose_limits.group: right
+    tasks.right_pose_limits.debug: true
+    tasks.right_pose_limits.publish_marker_rate: 2.0  # Hz
+    tasks.right_pose_limits.frame_id: cirtesub/alpha_right/standard_jaws_tool
+    tasks.right_pose_limits.axes: [true, true, true, false, false, false]
+    tasks.right_pose_limits.threshold: [0.05, 0.05, 0.05, 0.2, 0.2, 0.2]          # m / rad
+    tasks.right_pose_limits.activation_margin: [0.01, 0.01, 0.01, 0.03, 0.03, 0.03]  # alpha
+    tasks.right_pose_limits.release_margin: [0.02, 0.02, 0.02, 0.06, 0.06, 0.06]     # delta
+    tasks.right_pose_limits.eps: 0.0001
+    tasks.right_pose_limits.gain: [1.0, 1.0, 1.0, 0.7, 0.7, 0.7]
+    tasks.right_pose_limits.max_repulsive_velocity: 0.1
+
+    # End-effector position tasks (3 DoF, x/y/z only). Disabled by default.
+    # Enable/disable: rqt_reconfigure -> tasks.<id>.enabled (or /set_task_enabled).
+    # Target: geometry_msgs/PoseStamped on
+    #   /cirtesub/alpha/controller/task_priority_controller/task_priority/tasks/<id>/target
+    # The position is used directly in world_ned (orientation ignored).
+    # WARNING: send a target BEFORE enabling; without one the task tracks
+    # default_goal ([0, 0, 0] in world_ned).
+    tasks.right_ee_position.plugin: task_priority_kinematic_control/EndEffectorPositionTask
+    tasks.right_ee_position.enabled: false
+    tasks.right_ee_position.priority: 16.0
+    tasks.right_ee_position.group: right
+    tasks.right_ee_position.frame_id: cirtesub/alpha_right/standard_jaws_tool
+    tasks.right_ee_position.gain: [0.5, 0.5, 0.5]
+
+    tasks.left_ee_position.plugin: task_priority_kinematic_control/EndEffectorPositionTask
+    tasks.left_ee_position.enabled: false
+    tasks.left_ee_position.priority: 17.0
+    tasks.left_ee_position.group: left
+    tasks.left_ee_position.frame_id: cirtesub/alpha_left/standard_jaws_tool
+    tasks.left_ee_position.gain: [0.5, 0.5, 0.5]
+
+    # Norm tasks (1 row) for any frame: frame_id = end effector, cirtesub/base_link or other.
+    # Set-based by default: inactive inside the limit; activates at
+    # threshold - activation_margin, pushes back to threshold - release_margin and
+    # releases (hysteresis). always_active: true -> always active, drives the norm to 0
+    # (needs a controller reload to change).
+    # Target: PoseStamped (world_ned) on
+    #   /cirtesub/alpha/controller/task_priority_controller/task_priority/tasks/<id>/target
+    # Without a target, the pose of the frame when the task is enabled is used.
+    # axes (target axes): position [x y z] sphere, [x y] cylinder (z free), [z] slab;
+    #   orientation [rx ry rz] total angle, [rx ry] tilt only (yaw free), [rz] yaw only.
+    # Debug markers: .../task_priority_controller/<id>/limits_markers (frame world_ned);
+    # debug can be toggled at runtime, publish_marker_rate needs a reload.
+    tasks.right_position_norm.plugin: task_priority_kinematic_control/FramePositionNormLimitsTask
+    tasks.right_position_norm.enabled: false
+    tasks.right_position_norm.priority: 18.0
+    tasks.right_position_norm.group: right
+    tasks.right_position_norm.frame_id: cirtesub/alpha_right/standard_jaws_tool
+    tasks.right_position_norm.axes: [true, true, true]
+    tasks.right_position_norm.threshold: [0.05]          # radius (m)
+    tasks.right_position_norm.activation_margin: [0.01]
+    tasks.right_position_norm.release_margin: [0.02]
+    tasks.right_position_norm.gain: [1.0]
+    tasks.right_position_norm.eps: 0.0001
+    tasks.right_position_norm.max_repulsive_velocity: 0.1  # m/s
+    tasks.right_position_norm.always_active: false
+    tasks.right_position_norm.debug: true
+    tasks.right_position_norm.publish_marker_rate: 2.0
+
+    tasks.left_position_norm.plugin: task_priority_kinematic_control/FramePositionNormLimitsTask
+    tasks.left_position_norm.enabled: false
+    tasks.left_position_norm.priority: 19.0
+    tasks.left_position_norm.group: left
+    tasks.left_position_norm.frame_id: cirtesub/alpha_left/standard_jaws_tool
+    tasks.left_position_norm.axes: [true, true, true]
+    tasks.left_position_norm.threshold: [0.05]          # radius (m)
+    tasks.left_position_norm.activation_margin: [0.01]
+    tasks.left_position_norm.release_margin: [0.02]
+    tasks.left_position_norm.gain: [1.0]
+    tasks.left_position_norm.eps: 0.0001
+    tasks.left_position_norm.max_repulsive_velocity: 0.1  # m/s
+    tasks.left_position_norm.always_active: false
+    tasks.left_position_norm.debug: true
+    tasks.left_position_norm.publish_marker_rate: 2.0
+
+    tasks.right_orientation_norm.plugin: task_priority_kinematic_control/FrameOrientationNormLimitsTask
+    tasks.right_orientation_norm.enabled: false
+    tasks.right_orientation_norm.priority: 21.0
+    tasks.right_orientation_norm.group: right
+    tasks.right_orientation_norm.frame_id: cirtesub/alpha_right/standard_jaws_tool
+    tasks.right_orientation_norm.axes: [true, true, true]
+    tasks.right_orientation_norm.threshold: [0.2]          # max angle (rad)
+    tasks.right_orientation_norm.activation_margin: [0.03]
+    tasks.right_orientation_norm.release_margin: [0.06]
+    tasks.right_orientation_norm.gain: [1.0]
+    tasks.right_orientation_norm.eps: 0.0001
+    tasks.right_orientation_norm.max_repulsive_velocity: 0.3  # rad/s
+    tasks.right_orientation_norm.always_active: false
+    tasks.right_orientation_norm.debug: true
+    tasks.right_orientation_norm.publish_marker_rate: 2.0
+
+    tasks.left_orientation_norm.plugin: task_priority_kinematic_control/FrameOrientationNormLimitsTask
+    tasks.left_orientation_norm.enabled: false
+    tasks.left_orientation_norm.priority: 22.0
+    tasks.left_orientation_norm.group: left
+    tasks.left_orientation_norm.frame_id: cirtesub/alpha_left/standard_jaws_tool
+    tasks.left_orientation_norm.axes: [true, true, true]
+    tasks.left_orientation_norm.threshold: [0.2]          # max angle (rad)
+    tasks.left_orientation_norm.activation_margin: [0.03]
+    tasks.left_orientation_norm.release_margin: [0.06]
+    tasks.left_orientation_norm.gain: [1.0]
+    tasks.left_orientation_norm.eps: 0.0001
+    tasks.left_orientation_norm.max_repulsive_velocity: 0.3  # rad/s
+    tasks.left_orientation_norm.always_active: false
+    tasks.left_orientation_norm.debug: true
+    tasks.left_orientation_norm.publish_marker_rate: 2.0
+
+    # Arm manipulability w = sqrt(det(Jp Jp^T)) of the tip position Jacobian (arm joints only).
+    # Set-based: activates when w < w_min and raises w along its normalized gradient
+    # (desired = min(gain_scalar * (w_des - w) / w_des, max_velocity) rad/s) until w >= w_des.
+    # Alpha reference (URDF sampling): w_max ~ 0.0071, nominal [1.2, 1.2, 1.0, 0.0] ~ 0.0057.
+    # Lowest priority: only uses the null space left by every other task.
+    # Status error = [w, w_min, w_des]: .../task_priority/tasks/<id>/state
+    # Debug markers: .../task_priority_controller/<id>/limits_markers (frame world_ned).
+    # Ellipsoid at the tip (radii = ellipsoid_scale * singular values of Jp);
+    # red = active / w < w_min, yellow = w < w_des, green = well conditioned.
+    tasks.right_manipulability.plugin: task_priority_kinematic_control/ArmManipulabilityTask
+    tasks.right_manipulability.enabled: true
+    tasks.right_manipulability.priority: 24.0
+    tasks.right_manipulability.group: right
+    tasks.right_manipulability.arm: right
+    tasks.right_manipulability.w_min: 0.0025
+    tasks.right_manipulability.w_des: 0.0045
+    tasks.right_manipulability.gain_scalar: 1.0
+    tasks.right_manipulability.max_velocity: 0.3  # rad/s along the gradient direction
+    tasks.right_manipulability.fd_step: 0.0001
+    tasks.right_manipulability.debug: true
+    tasks.right_manipulability.publish_marker_rate: 2.0
+    tasks.right_manipulability.ellipsoid_scale: 0.5
+
+    tasks.left_manipulability.plugin: task_priority_kinematic_control/ArmManipulabilityTask
+    tasks.left_manipulability.enabled: true
+    tasks.left_manipulability.priority: 25.0
+    tasks.left_manipulability.group: left
+    tasks.left_manipulability.arm: left
+    tasks.left_manipulability.w_min: 0.0025
+    tasks.left_manipulability.w_des: 0.0045
+    tasks.left_manipulability.gain_scalar: 1.0
+    tasks.left_manipulability.max_velocity: 0.3  # rad/s along the gradient direction
+    tasks.left_manipulability.fd_step: 0.0001
+    tasks.left_manipulability.debug: true
+    tasks.left_manipulability.publish_marker_rate: 2.0
+    tasks.left_manipulability.ellipsoid_scale: 0.5
+
+    # Whole-body nominal streamed by the Pose planner ("Optimize whole trajectory").
+    # It has no rows without a live reference (joint_command_timeout). Every reference
+    # also retargets sync_tasks, so these holds neither fight it nor pull back afterwards.
+    # Rows: [x, y, z, roll, pitch, yaw, left axis_b..e, right axis_b..e]; roll/pitch
+    # stay with `stabilize`.
+    tasks.robot_nominal.plugin: task_priority_kinematic_control/RobotNominalTask
+    tasks.robot_nominal.enabled: true
+    tasks.robot_nominal.priority: 26.0
+    tasks.robot_nominal.group: whole_body
+    tasks.robot_nominal.gain: [0.5, 0.5, 0.5, 0.0, 0.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
+    tasks.robot_nominal.activation: [1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    tasks.robot_nominal.joint_command_timeout: 0.3
+    tasks.robot_nominal.sync_tasks: [base_pose, left_arm_nominal, right_arm_nominal]

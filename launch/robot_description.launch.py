@@ -5,6 +5,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def launch_setup(context, *args, **kwargs):
@@ -18,7 +19,7 @@ def launch_setup(context, *args, **kwargs):
 
     xacro_command = ["xacro ", xacro_file, " ", xacro_arguments]
 
-    robot_description = Command(xacro_command)
+    robot_description = ParameterValue(Command(xacro_command), value_type=str)
 
     return [
         Node(
