@@ -653,7 +653,7 @@
     posture.nominal.smooth_weight: 1.0
     posture.nominal.soft_task_weight: 50.0  # tasks between the tool task and robot_nominal
     posture.nominal.global_fallback: true
-    stpik.dt: 0.05
+    stpik.dt: 0.1  # integration step of the offline check [s]
     stpik.stall_window: 2.0
     stpik.min_position_progress: 0.00001
     stpik.min_orientation_progress: 0.001
