@@ -652,6 +652,7 @@
     posture.nominal.velocity_fraction: 0.8  # share of velocity_limits usable by the nominal
     posture.nominal.smooth_weight: 1.0
     posture.nominal.soft_task_weight: 50.0  # tasks between the tool task and robot_nominal
+    posture.nominal.phase_weight: 10000.0  # facing phase limit and orientation penalties
     posture.nominal.global_fallback: true
     stpik.dt: 0.1  # integration step of the offline check [s]
     stpik.stall_window: 2.0
