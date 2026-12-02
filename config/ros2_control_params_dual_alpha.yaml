@@ -633,6 +633,9 @@
     posture.position_tolerance: 0.02  # 2 cm, Euclidean base position error
     posture.orientation_tolerance: 0.07  # radians, about 4 degrees
     posture.joint_tolerance: 0.07  # radians, maximum error across all joints
+    # Initial posture check only: allowed drift of higher-priority equality tasks per row
+    # (metres / radians). The posture search still keeps them exact.
+    posture.equality_tolerance: 0.02
     # Worst safety cost over the complete Cartesian trajectory from the candidate posture.
     posture.movement_weight: 0.05
     posture.tilt_weight: 1.0
