@@ -738,8 +738,8 @@
     tasks.self_collision_avoidance.priority: 1.0
     tasks.self_collision_avoidance.group: safety
     tasks.self_collision_avoidance.safe_distance: 0.02
-    tasks.self_collision_avoidance.activation_distance: 0.03
-    tasks.self_collision_avoidance.release_distance: 0.045
+    tasks.self_collision_avoidance.activation_distance: 0.025
+    tasks.self_collision_avoidance.release_distance: 0.035
     tasks.self_collision_avoidance.eps: 0.0001
     tasks.self_collision_avoidance.gain_scalar: 1.0
     tasks.self_collision_avoidance.max_repulsive_velocity: 0.08
