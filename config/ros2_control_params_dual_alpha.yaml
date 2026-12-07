@@ -649,7 +649,7 @@
     # Whole-body nominal trajectory (robot_nominal): SQP over all knots, then layered
     # sampling + dynamic programming as fallback; always validated with STPIK.
     posture.nominal.equality_tolerance: 0.02  # per equality row: metres / radians; set-based limits unchanged
-    posture.nominal.budget: 30.0  # wall-time budget [s]
+    posture.nominal.budget: 100.0  # wall-time budget [s]; below the action server facing.prepare_timeout (120 s)
     posture.nominal.knot_dt: 0.25  # knot spacing [s] (capped by max_knots)
     posture.nominal.max_knots: 60.0
     posture.nominal.velocity_fraction: 0.8  # share of velocity_limits usable by the nominal
