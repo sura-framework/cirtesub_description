@@ -636,6 +636,10 @@
     # Initial posture check only: allowed drift of higher-priority equality tasks per row
     # (metres / radians). The posture search still keeps them exact.
     posture.equality_tolerance: 0.02
+    posture.radius: 0.25  # initial arm joint search radius [rad]
+    posture.budget: 60.0  # initial posture search wall time [s]
+    posture.facing_margin_weight: 1.0  # squared peak excess above 70% of the ramped path band
+    posture.collision_margin_weight: 1.0  # integrated squared clearance deficit below release
     # Worst safety cost over the complete Cartesian trajectory from the candidate posture.
     posture.movement_weight: 0.05
     posture.tilt_weight: 1.0
@@ -649,7 +653,7 @@
     # Whole-body nominal trajectory (robot_nominal): SQP over all knots, then layered
     # sampling + dynamic programming as fallback; always validated with STPIK.
     posture.nominal.equality_tolerance: 0.02  # per equality row: metres / radians; set-based limits unchanged
-    posture.nominal.budget: 100.0  # wall-time budget [s]; below the action server facing.prepare_timeout (120 s)
+    posture.nominal.budget: 100.0  # wall-time budget [s]; below the action server facing.prepare_timeout (180 s)
     posture.nominal.knot_dt: 0.25  # knot spacing [s] (capped by max_knots)
     posture.nominal.max_knots: 60.0
     posture.nominal.velocity_fraction: 0.8  # share of velocity_limits usable by the nominal
