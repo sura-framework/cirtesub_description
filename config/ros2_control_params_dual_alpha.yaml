@@ -735,12 +735,6 @@
     navigator_topic: /cirtesub/navigator/navigation
     base_command_mode: topic
     base_command_topic: /cirtesub/controller/body_velocity/setpoint
-    cartesian_execution.base_task: base_pose_trajectory
-    cartesian_execution.left_joint_task: left_joint_trajectory
-    cartesian_execution.right_joint_task: right_joint_trajectory
-    cartesian_execution.left_hold_task: left_arm_nominal
-    cartesian_execution.right_hold_task: right_arm_nominal
-    cartesian_execution.safety_tasks: [joint_limits, self_collision_avoidance, stabilize_limits]
     navigator_timeout: 0.5
     body_velocity_controller_name: body_velocity
 
@@ -752,7 +746,6 @@
       - right_pose
       - left_pose
       - base_pose
-      - base_pose_trajectory
       - left_joint_trajectory
       - right_joint_trajectory
       - bimanual_joint_trajectory
@@ -874,13 +867,6 @@
     tasks.base_pose.frame_id: cirtesub/base_link
     tasks.base_pose.activation: [1, 1, 1, 0, 0, 1]
     tasks.base_pose.gain: [1.0, 1.0, 1.0, 0.7, 0.7, 0.7]
-
-    # Reserved and enabled atomically by the Cartesian execution coordinator.
-    tasks.base_pose_trajectory.plugin: task_priority_kinematic_control/BasePoseTrajectoryTask
-    tasks.base_pose_trajectory.enabled: false
-    tasks.base_pose_trajectory.priority: 7.0
-    tasks.base_pose_trajectory.group: base
-    tasks.base_pose_trajectory.gain: [1.0, 1.0, 1.0, 0.7, 0.7, 0.7]
 
     tasks.left_pose.plugin: task_priority_kinematic_control/FramePoseTask
     tasks.left_pose.enabled: true
