@@ -123,9 +123,6 @@
   ros__parameters:
     navigator_topic: /cirtesub/navigator/navigation
     setpoint_topic: /cirtesub/controller/mpc_4dof/setpoint
-    body_force_controller_name: body_force
-    world_frame_id: world_ned
-    base_frame_id: cirtesub/base_link
     mpc_control_axes: [true, true, true, true]
     prediction_horizon: 10
     prediction_dt: 0.05
@@ -198,7 +195,6 @@
     setpoint_topic: /cirtesub/controller/body_velocity/setpoint
     navigator_topic: /cirtesub/navigator/navigation
     feedforward_topic: /cirtesub/controller/depth_hold/feedforward
-    body_force_controller_name: body_force
 
     kp_x: 100.0
     ki_x: 50.0
@@ -236,7 +232,6 @@
     setpoint_topic: /cirtesub/controller/position_hold/setpoint
     feedforward_topic: /cirtesub/controller/position_hold/feedforward
     navigator_topic: /cirtesub/navigator/navigation
-    body_velocity_controller_name: body_velocity
     setpoint_frame_id: world_ned
 
     kp_x: 1.0
@@ -278,7 +273,6 @@
     debug.enabled: true
     feedforward_topic: /cirtesub/controller/stabilize/feedforward
     navigator_topic: /cirtesub/navigator/navigation
-    body_force_controller_name: body_force
     enable_roll_pitch_service_name: /cirtesub/controller/stabilize/enable_roll_pitch
     disable_roll_pitch_service_name: /cirtesub/controller/stabilize/disable_roll_pitch
     allow_roll_pitch: false
@@ -315,7 +309,6 @@
     feedforward_topic: /cirtesub/controller/depth_hold/feedforward
     navigator_topic: /cirtesub/navigator/navigation
     setpoint_topic: /cirtesub/controller/depth_hold/set_point
-    body_force_controller_name: body_force
     enable_roll_pitch_service_name: /cirtesub/controller/depth_hold/enable_roll_pitch
     disable_roll_pitch_service_name: /cirtesub/controller/depth_hold/disable_roll_pitch
     allow_roll_pitch: false

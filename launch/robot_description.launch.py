@@ -5,6 +5,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def launch_setup(context, *args, **kwargs):
@@ -13,12 +14,14 @@ def launch_setup(context, *args, **kwargs):
     xacro_file = LaunchConfiguration("xacro_file").perform(context)
     xacro_arguments = LaunchConfiguration("xacro_arguments").perform(context)
 
-    if not os.path.isabs(xacro_file):
-        xacro_file = os.path.join(get_package_share_directory(robot_description_package), xacro_file)
-
-    xacro_command = ["xacro ", xacro_file, " ", xacro_arguments]
-
-    robot_description = Command(xacro_command)
+    # sura_bringup has already rendered the xacro and passes the result.
+    robot_description = LaunchConfiguration("robot_description").perform(context)
+    if not robot_description:
+        if not os.path.isabs(xacro_file):
+            xacro_file = os.path.join(
+                get_package_share_directory(robot_description_package), xacro_file
+            )
+        robot_description = Command(["xacro ", xacro_file, " ", xacro_arguments])
 
     return [
         Node(
@@ -28,7 +31,7 @@ def launch_setup(context, *args, **kwargs):
             output="screen",
             parameters=[
                 {
-                    "robot_description": robot_description,
+                    "robot_description": ParameterValue(robot_description, value_type=str),
                 }
             ],
             remappings=[
@@ -46,6 +49,7 @@ def generate_launch_description():
             DeclareLaunchArgument("robot_description_package", default_value="bluerov_description"),
             DeclareLaunchArgument("xacro_file"),
             DeclareLaunchArgument("xacro_arguments", default_value=""),
+            DeclareLaunchArgument("robot_description", default_value=""),
             OpaqueFunction(function=launch_setup),
         ]
     )

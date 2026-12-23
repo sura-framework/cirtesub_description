@@ -190,14 +190,15 @@
       <param name="inverted">false</param>
       <param name="pwm_offset">0.0</param>
       <param name="channel">0</param>
+      <!-- Outermost first: this is the order in which they are updated every cycle. -->
       <param name="controller">thruster_test_controller</param>
-      <param name="controller">body_force</param>
-      <param name="controller">mpc_4dof</param>
-      <param name="controller">state_observer</param>
-      <param name="controller">body_velocity</param>
       <param name="controller">position_hold</param>
+      <param name="controller">body_velocity</param>
       <param name="controller">stabilize</param>
       <param name="controller">depth_hold</param>
+      <param name="controller">mpc_4dof</param>
+      <param name="controller">body_force</param>
+      <param name="controller">state_observer</param>
     </joint>
 
     <joint name="$(arg robot_name)/Thruster_up_back">
