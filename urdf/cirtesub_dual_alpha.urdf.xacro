@@ -182,7 +182,7 @@
 
     <!-- Keep the same thruster order used by Stonefish. -->
 
-    <joint name="$(arg robot_name)/Thruster_up_front">
+    <gpio name="$(arg robot_name)/Thruster_up_front">
       <command_interface name="effort"/>
       <state_interface name="effort"/>
       <param name="lookup_csv">$(arg lookup_csv)</param>
@@ -199,9 +199,9 @@
       <param name="controller">mpc_4dof</param>
       <param name="controller">body_force</param>
       <param name="controller">state_observer</param>
-    </joint>
+    </gpio>
 
-    <joint name="$(arg robot_name)/Thruster_up_back">
+    <gpio name="$(arg robot_name)/Thruster_up_back">
       <command_interface name="effort"/>
       <state_interface name="effort"/>
       <param name="lookup_csv">$(arg lookup_csv)</param>
@@ -209,9 +209,9 @@
       <param name="inverted">false</param>
       <param name="pwm_offset">0.0</param>
       <param name="channel">1</param>
-    </joint>
+    </gpio>
 
-    <joint name="$(arg robot_name)/Thruster_up_left">
+    <gpio name="$(arg robot_name)/Thruster_up_left">
       <command_interface name="effort"/>
       <state_interface name="effort"/>
       <param name="lookup_csv">$(arg lookup_csv)</param>
@@ -219,9 +219,9 @@
       <param name="inverted">false</param>
       <param name="pwm_offset">0.0</param>
       <param name="channel">2</param>
-    </joint>
+    </gpio>
 
-    <joint name="$(arg robot_name)/Thruster_up_right">
+    <gpio name="$(arg robot_name)/Thruster_up_right">
       <command_interface name="effort"/>
       <state_interface name="effort"/>
       <param name="lookup_csv">$(arg lookup_csv)</param>
@@ -229,9 +229,9 @@
       <param name="inverted">false</param>
       <param name="pwm_offset">0.0</param>
       <param name="channel">3</param>
-    </joint>
+    </gpio>
 
-    <joint name="$(arg robot_name)/Thruster_down_backleft">
+    <gpio name="$(arg robot_name)/Thruster_down_backleft">
       <command_interface name="effort"/>
       <state_interface name="effort"/>
       <param name="lookup_csv">$(arg lookup_csv)</param>
@@ -239,9 +239,9 @@
       <param name="inverted">false</param>
       <param name="pwm_offset">0.0</param>
       <param name="channel">4</param>
-    </joint>
+    </gpio>
 
-    <joint name="$(arg robot_name)/Thruster_down_backright">
+    <gpio name="$(arg robot_name)/Thruster_down_backright">
       <command_interface name="effort"/>
       <state_interface name="effort"/>
       <param name="lookup_csv">$(arg lookup_csv)</param>
@@ -249,9 +249,9 @@
       <param name="inverted">false</param>
       <param name="pwm_offset">0.0</param>
       <param name="channel">5</param>
-    </joint>
+    </gpio>
 
-    <joint name="$(arg robot_name)/Thruster_down_frontleft">
+    <gpio name="$(arg robot_name)/Thruster_down_frontleft">
       <command_interface name="effort"/>
       <state_interface name="effort"/>
       <param name="lookup_csv">$(arg lookup_csv)</param>
@@ -259,9 +259,9 @@
       <param name="inverted">false</param>
       <param name="pwm_offset">0.0</param>
       <param name="channel">6</param>
-    </joint>
+    </gpio>
 
-    <joint name="$(arg robot_name)/Thruster_down_frontright">
+    <gpio name="$(arg robot_name)/Thruster_down_frontright">
       <command_interface name="effort"/>
       <state_interface name="effort"/>
       <param name="lookup_csv">$(arg lookup_csv)</param>
@@ -269,7 +269,7 @@
       <param name="inverted">false</param>
       <param name="pwm_offset">0.0</param>
       <param name="channel">7</param>
-    </joint>
+    </gpio>
   </ros2_control>
 
   <ros2_control name="$(arg robot_name)_sensors" type="system">

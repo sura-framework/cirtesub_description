@@ -1,6 +1,6 @@
 # cirtesub_description
 
-Paquete de descripcion ROS 2 (Humble) para el robot CIRTESUB.
+Paquete de descripcion ROS 2 (Jazzy) para el robot CIRTESUB.
 
 ## Contenido
 
