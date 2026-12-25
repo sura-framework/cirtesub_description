@@ -121,32 +121,50 @@
 
 /cirtesub/controller/mpc_4dof:
   ros__parameters:
+    debug.enabled: true
     navigator_topic: /cirtesub/navigator/navigation
     setpoint_topic: /cirtesub/controller/mpc_4dof/setpoint
-    body_force_controller_name: body_force
-    world_frame_id: world_ned
-    base_frame_id: cirtesub/base_link
+    body_force_command_topic: /cirtesub/controller/body_force/command
+    navigator_timeout: 0.5
+    setpoint_timeout: 1.0
+
+    # Vectors are in order [x, y, z, yaw]. q_state is [position (4), velocity (4)].
     mpc_control_axes: [true, true, true, true]
-    prediction_horizon: 10
-    prediction_dt: 0.05
+    prediction_horizon: 20
+    prediction_dt: 0.1
     mpc_rate: 20.0
-    q_state: [5.0, 5.0, 10.0, 4.0, 0.5, 0.5, 1.0, 0.4]
+    # SCHED_FIFO priority of the solver thread, below the control loop (50). 0 is normal priority.
+    solver_priority: 40
+    solver_time_limit_ms: 20.0
+    q_state: [150.0, 150.0, 1000.0, 60.0, 1.5, 1.5, 10.0, 15.0]
     r_input: [0.05, 0.05, 0.05, 0.03]
     s_delta_input: [0.2, 0.2, 0.2, 0.1]
     terminal_weight_scale: 5.0
     wrench_min: [-40.0, -40.0, -40.0, -8.0]
     wrench_max: [40.0, 40.0, 40.0, 8.0]
-    wrench_rate_limit: [5.0, 5.0, 5.0, 1.0]
-    navigator_timeout: 0.5
-    setpoint_timeout: 1.0
-    solver_max_iterations: 50
-    solver_time_limit_ms: 8.0
-    fallback_mode: hold_previous
-    inertia: [17.0, 24.2, 26.07, 0.28]
-    linear_damping: [4.03, 6.22, 5.18, 0.07]
-    quadratic_damping: [18.18, 21.66, 36.99, 1.55]
-    static_wrench: [0.0, 0.0, 0.0, 0.0]
-    restoring_z: 0.0
+    # Per second: N/s and N*m/s.
+    wrench_rate_limit: [100.0, 100.0, 100.0, 20.0]
+
+    # Identified in Stonefish with both arms mounted. Identify it again in the water.
+    inertia: [33.5, 31.6, 229.0, 0.80]
+    linear_damping: [29.9, 16.3, 214.0, 3.24]
+    quadratic_damping: [10.3, 31.8, 48.0, 0.76]
+    static_wrench: [0.71, -0.32, 11.9, 0.09]
+
+    # Estimates constant forces that the model lacks, such as currents. Bandwidth in rad/s.
+    disturbance_bandwidth: 1.0
+    disturbance_limit: [20.0, 20.0, 20.0, 4.0]
+
+    # PID that keeps roll and pitch level.
+    kp_roll: 50.0
+    ki_roll: 40.0
+    kd_roll: 40.0
+    antiwindup_roll: 10.0
+
+    kp_pitch: 50.0
+    ki_pitch: 40.0
+    kd_pitch: 40.0
+    antiwindup_pitch: 10.0
 
 /cirtesub/controller/state_observer:
   ros__parameters:
